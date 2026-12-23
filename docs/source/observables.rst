@@ -174,7 +174,7 @@ DNA / RNA Structural
      - Helical rise (Å) from quartet midpoint projections
      - :mod:`~mythos.observables.rise`
    * - ``PitchAngle``
-     - Average pitch angle (rad); pitch = π / ⟨angle⟩
+     - Average pitch angle (rad); pitch = 2π / ⟨angle⟩
      - :mod:`~mythos.observables.pitch`
    * - ``Diameter``
      - Helical diameter from backbone distances
