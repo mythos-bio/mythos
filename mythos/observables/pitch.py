@@ -27,7 +27,7 @@ def compute_pitch(avg_pitch_angle: float) -> float:
     Returns:
         float: the pitch value in base pairs per turn
     """
-    return jnp.pi / avg_pitch_angle
+    return 2 * jnp.pi / avg_pitch_angle
 
 
 def single_pitch_angle(

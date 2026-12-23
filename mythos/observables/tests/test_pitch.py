@@ -12,19 +12,48 @@ import mythos.simulators.io as jd_sio
 
 
 @pytest.mark.parametrize(
-    ("avg_pitch_angle"),
+    ("avg_pitch_angle", "expected"),
     [
-        (1.0),
-        (2.0),
-        (3.0),
+        (2 * np.pi, 1.0),
+        (np.pi, 2.0),
+        (np.deg2rad(36.0), 10.0),
     ],
 )
-def test_compute_pitch(
-    avg_pitch_angle: float,
-) -> None:
+def test_compute_pitch(avg_pitch_angle: float, expected: float) -> None:
     """Test the compute_pitch function."""
-    expected = jnp.pi / avg_pitch_angle
-    np.testing.assert_allclose(p.compute_pitch(avg_pitch_angle), expected)
+    np.testing.assert_allclose(p.compute_pitch(avg_pitch_angle), expected, rtol=1e-6)
+
+
+@pytest.mark.parametrize("bp_per_turn", [10.0, 10.5, 11.0])
+def test_pitch_ideal_helix(bp_per_turn: float) -> None:
+    """The pitch measured on an ideal duplex is the pitch it was built with."""
+
+    @chex.dataclass
+    class MockNucleotide:
+        base_sites: jnp.ndarray
+        back_sites: jnp.ndarray
+
+    n_bp = 12
+    twist = 2 * jnp.pi * jnp.arange(n_bp) / bp_per_turn
+    height = 0.4 * jnp.arange(n_bp)
+
+    def duplex_sites(radius: float) -> jnp.ndarray:
+        strand1 = jnp.stack([radius * jnp.cos(twist), radius * jnp.sin(twist), height], axis=1)
+        strand2 = strand1 * jnp.array([-1, -1, 1])  # opposite side of the helix axis
+        return jnp.concatenate([strand1, strand2[::-1]])  # strands are antiparallel
+
+    sites = MockNucleotide(base_sites=duplex_sites(0.1), back_sites=duplex_sites(1.0))
+    trajectory = jd_sio.SimulatorTrajectory(
+        center=jnp.zeros((1, 2 * n_bp, 3)),
+        orientation=jnp.zeros((1, 2 * n_bp, 4)),
+    )
+    avg_pitch_angle = p.PitchAngle(
+        rigid_body_transform_fn=lambda _: sites,
+        quartets=b.get_duplex_quartets(n_bp),
+        displacement_fn=jax_md.space.free()[0],
+    )(trajectory)
+
+    np.testing.assert_allclose(p.compute_pitch(avg_pitch_angle), [bp_per_turn], rtol=1e-4)
 
 
 def test_single_pitch_angle() -> None:
